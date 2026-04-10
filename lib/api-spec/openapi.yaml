@@ -1,15 +1,22 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Interview System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: interviews
+    description: Interview session operations
+  - name: questions
+    description: AI-generated interview questions
+  - name: answers
+    description: Candidate answers and evaluations
+  - name: analytics
+    description: Interview analytics and summaries
 paths:
   /healthz:
     get:
@@ -24,6 +31,231 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /interviews:
+    get:
+      operationId: listInterviews
+      tags: [interviews]
+      summary: List all interview sessions
+      responses:
+        "200":
+          description: List of interview sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Interview"
+    post:
+      operationId: createInterview
+      tags: [interviews]
+      summary: Create a new interview session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInterviewBody"
+      responses:
+        "201":
+          description: Interview session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Interview"
+
+  /interviews/{id}:
+    get:
+      operationId: getInterview
+      tags: [interviews]
+      summary: Get a specific interview session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Interview session details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewWithDetails"
+        "404":
+          description: Interview not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /interviews/{id}/complete:
+    post:
+      operationId: completeInterview
+      tags: [interviews]
+      summary: Mark an interview as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Interview completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Interview"
+
+  /interviews/{id}/questions:
+    get:
+      operationId: getInterviewQuestions
+      tags: [questions]
+      summary: Get all questions for an interview
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Question"
+
+  /interviews/{id}/generate-questions:
+    post:
+      operationId: generateInterviewQuestions
+      tags: [questions]
+      summary: Generate AI interview questions for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Questions generated
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Question"
+
+  /answers:
+    post:
+      operationId: submitAnswer
+      tags: [answers]
+      summary: Submit a text answer for evaluation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitAnswerBody"
+      responses:
+        "201":
+          description: Answer submitted and evaluated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Answer"
+
+  /answers/{id}:
+    get:
+      operationId: getAnswer
+      tags: [answers]
+      summary: Get a specific answer with evaluation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Answer with evaluation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Answer"
+
+  /interviews/{id}/answers:
+    get:
+      operationId: getInterviewAnswers
+      tags: [answers]
+      summary: Get all answers for an interview
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of answers with evaluations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Answer"
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get overall analytics summary
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+
+  /analytics/interviews/{id}/report:
+    get:
+      operationId: getInterviewReport
+      tags: [analytics]
+      summary: Get a detailed report for an interview
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Interview report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewReport"
+
+  /analytics/recent:
+    get:
+      operationId: getRecentInterviews
+      tags: [analytics]
+      summary: Get recent interview activity
+      responses:
+        "200":
+          description: Recent interviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Interview"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +266,288 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Interview:
+      type: object
+      properties:
+        id:
+          type: integer
+        candidateName:
+          type: string
+        candidateEmail:
+          type: string
+        jobRole:
+          type: string
+        experienceLevel:
+          type: string
+          enum: [junior, mid, senior]
+        status:
+          type: string
+          enum: [pending, in_progress, completed]
+        overallScore:
+          type: number
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - candidateName
+        - candidateEmail
+        - jobRole
+        - experienceLevel
+        - status
+        - createdAt
+
+    InterviewWithDetails:
+      allOf:
+        - $ref: "#/components/schemas/Interview"
+        - type: object
+          properties:
+            questions:
+              type: array
+              items:
+                $ref: "#/components/schemas/Question"
+            answers:
+              type: array
+              items:
+                $ref: "#/components/schemas/Answer"
+
+    CreateInterviewBody:
+      type: object
+      properties:
+        candidateName:
+          type: string
+        candidateEmail:
+          type: string
+        jobRole:
+          type: string
+        experienceLevel:
+          type: string
+          enum: [junior, mid, senior]
+      required:
+        - candidateName
+        - candidateEmail
+        - jobRole
+        - experienceLevel
+
+    Question:
+      type: object
+      properties:
+        id:
+          type: integer
+        interviewId:
+          type: integer
+        questionText:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        orderIndex:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - interviewId
+        - questionText
+        - category
+        - difficulty
+        - orderIndex
+        - createdAt
+
+    Answer:
+      type: object
+      properties:
+        id:
+          type: integer
+        interviewId:
+          type: integer
+        questionId:
+          type: integer
+        answerText:
+          type: string
+        audioAnalysis:
+          $ref: "#/components/schemas/AudioAnalysis"
+          nullable: true
+        videoAnalysis:
+          $ref: "#/components/schemas/VideoAnalysis"
+          nullable: true
+        aiEvaluation:
+          $ref: "#/components/schemas/AiEvaluation"
+          nullable: true
+        score:
+          type: number
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - interviewId
+        - questionId
+        - answerText
+        - createdAt
+
+    SubmitAnswerBody:
+      type: object
+      properties:
+        interviewId:
+          type: integer
+        questionId:
+          type: integer
+        answerText:
+          type: string
+        audioData:
+          type: string
+          nullable: true
+          description: Base64 encoded audio data
+        videoData:
+          type: string
+          nullable: true
+          description: Base64 encoded video frame data
+        speakingDuration:
+          type: number
+          nullable: true
+        wordsPerMinute:
+          type: number
+          nullable: true
+        confidenceScore:
+          type: number
+          nullable: true
+      required:
+        - interviewId
+        - questionId
+        - answerText
+
+    AudioAnalysis:
+      type: object
+      properties:
+        speakingDuration:
+          type: number
+        wordsPerMinute:
+          type: number
+        clarityScore:
+          type: number
+        paceScore:
+          type: number
+        fillerWordCount:
+          type: integer
+        sentiment:
+          type: string
+
+    VideoAnalysis:
+      type: object
+      properties:
+        confidenceScore:
+          type: number
+        eyeContactScore:
+          type: number
+        facialExpressionScore:
+          type: number
+        postureScore:
+          type: number
+        engagementScore:
+          type: number
+
+    AiEvaluation:
+      type: object
+      properties:
+        score:
+          type: number
+        relevanceScore:
+          type: number
+        completenessScore:
+          type: number
+        clarityScore:
+          type: number
+        feedback:
+          type: string
+        strengths:
+          type: array
+          items:
+            type: string
+        improvements:
+          type: array
+          items:
+            type: string
+
+    AnalyticsSummary:
+      type: object
+      properties:
+        totalInterviews:
+          type: integer
+        completedInterviews:
+          type: integer
+        averageScore:
+          type: number
+        topJobRoles:
+          type: array
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+              count:
+                type: integer
+        scoreDistribution:
+          type: object
+          properties:
+            excellent:
+              type: integer
+            good:
+              type: integer
+            average:
+              type: integer
+            poor:
+              type: integer
+      required:
+        - totalInterviews
+        - completedInterviews
+        - averageScore
+        - topJobRoles
+        - scoreDistribution
+
+    InterviewReport:
+      type: object
+      properties:
+        interview:
+          $ref: "#/components/schemas/Interview"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Answer"
+        overallFeedback:
+          type: string
+        recommendationLevel:
+          type: string
+          enum: [strongly_recommend, recommend, consider, not_recommend]
+        categoryScores:
+          type: object
+          additionalProperties:
+            type: number
+      required:
+        - interview
+        - questions
+        - answers
+        - overallFeedback
+        - recommendationLevel
+        - categoryScores
