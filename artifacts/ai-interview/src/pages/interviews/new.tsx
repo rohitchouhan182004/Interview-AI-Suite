@@ -10,13 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, ArrowRight, ShieldCheck } from "lucide-react";
+import { Loader2, ArrowRight, ShieldCheck, FileUp, X, FileText } from "lucide-react";
+import { useRef, useState } from "react";
 
 const formSchema = z.object({
   candidateName: z.string().min(2, "Name must be at least 2 characters"),
   candidateEmail: z.string().email("Invalid email address"),
   jobRole: z.string().min(2, "Role must be at least 2 characters"),
-  experienceLevel: z.enum(["junior", "mid", "senior"])
+  experienceLevel: z.enum(["junior", "mid", "senior"]),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -25,23 +26,67 @@ export default function NewInterview() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [resumeText, setResumeText] = useState<string>("");
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       candidateName: "",
       candidateEmail: "",
       jobRole: "",
-      experienceLevel: "mid"
-    }
+      experienceLevel: "mid",
+    },
   });
 
   const createInterview = useCreateInterview();
+
+  const handleResumeUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ["text/plain", "application/pdf", "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+    if (!allowedTypes.includes(file.type) && !file.name.endsWith(".txt")) {
+      toast({
+        title: "Unsupported file",
+        description: "Please upload a PDF, DOC, DOCX, or TXT file.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setResumeFile(file);
+
+    if (file.type === "text/plain" || file.name.endsWith(".txt")) {
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const text = evt.target?.result as string;
+        setResumeText(text);
+      };
+      reader.readAsText(file);
+    } else {
+      setResumeText(`[Resume: ${file.name}]`);
+    }
+  };
+
+  const removeResume = () => {
+    setResumeFile(null);
+    setResumeText("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   const onSubmit = (data: FormValues) => {
     createInterview.mutate({ data }, {
       onSuccess: (interview) => {
         queryClient.invalidateQueries({ queryKey: getListInterviewsQueryKey() });
+
+        if (resumeText) {
+          sessionStorage.setItem(`resume_${interview.id}`, resumeText);
+          sessionStorage.setItem(`resume_name_${interview.id}`, resumeFile?.name ?? "");
+        }
+
         toast({
           title: "Interview Created",
           description: "Session initialized successfully. Redirecting to room...",
@@ -52,9 +97,9 @@ export default function NewInterview() {
         toast({
           title: "Error",
           description: "Failed to create interview. Please try again.",
-          variant: "destructive"
+          variant: "destructive",
         });
-      }
+      },
     });
   };
 
@@ -72,7 +117,7 @@ export default function NewInterview() {
             Candidate Details
           </CardTitle>
           <CardDescription>
-            Provide the required information to generate context-aware questions.
+            Provide information to generate context-aware questions.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -142,9 +187,54 @@ export default function NewInterview() {
                 />
               </div>
 
-              <div className="pt-4 flex justify-end">
-                <Button 
-                  type="submit" 
+              {/* Resume Upload */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium leading-none">
+                  Resume Upload <span className="text-muted-foreground font-normal">(optional)</span>
+                </label>
+                {resumeFile ? (
+                  <div className="flex items-center gap-3 p-3 rounded-lg border border-primary/30 bg-primary/5">
+                    <FileText className="w-5 h-5 text-primary shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{resumeFile.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(resumeFile.size / 1024).toFixed(1)} KB
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0"
+                      onClick={removeResume}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div
+                    className="border-2 border-dashed border-border hover:border-primary/50 rounded-lg p-6 text-center cursor-pointer transition-colors bg-background/30"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <FileUp className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Click to upload resume <span className="text-primary">PDF, DOC, or TXT</span>
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">Used to personalize interview questions</p>
+                  </div>
+                )}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.txt,text/plain"
+                  className="hidden"
+                  onChange={handleResumeUpload}
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <Button
+                  type="submit"
                   disabled={createInterview.isPending}
                   className="w-full md:w-auto shadow-[0_0_15px_rgba(0,255,255,0.3)]"
                 >
