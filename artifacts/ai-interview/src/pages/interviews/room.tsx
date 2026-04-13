@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Mic, Video, VideoOff, MicOff, BrainCircuit, CheckCircle, Activity, Send } from "lucide-react";
+import { Loader2, Mic, Video, VideoOff, MicOff, BrainCircuit, CheckCircle, Activity, Send, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export default function InterviewRoom() {
